@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V R T I C S — Red Hat Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --blood: #ff0033;
+      --blood-dark: #990022;
+      --blood-glow: rgba(255, 0, 51, 0.6);
+      --green: #00ff41;
+      --dark: #050508;
+      --dark2: #0a0a12;
+      --card: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-red: rgba(255, 0, 51, 0.2);
+      --text: #e8e8f0;
+      --muted: #6b6b8a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── خلفية متحركة ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(255, 0, 51, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(255, 0, 51, 0.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Scanlines ─── */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+          rgba(0, 0, 0, 0.08) 2px, rgba(0, 0, 0, 0.08) 4px);
+    }
+
+    /* ═══ HEADER ═══ */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      height: 66px;
+      background: rgba(5, 5, 8, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 2px solid var(--blood);
+      box-shadow: 0 4px 30px rgba(255, 0, 51, 0.15);
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: -100%;
+      right: 0;
+      width: 300%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--blood), #ff4444, var(--blood), transparent);
+      animation: hdr-scan 3s linear infinite;
+    }
+
+    @keyframes hdr-scan {
+      to {
+        transform: translateX(33%);
+      }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-skull {
+      font-size: 28px;
+      filter: drop-shadow(0 0 8px var(--blood));
+      animation: pulse-s 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-s {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.1);
+        filter: drop-shadow(0 0 20px var(--blood));
+      }
+    }
+
+    .brand-name {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 10px;
+      color: var(--blood);
+      text-shadow: 0 0 10px var(--blood), 0 0 30px var(--blood-glow);
+      animation: glitch 4s infinite;
+    }
+
+    @keyframes glitch {
+
+      0%,
+      92%,
+      100% {
+        text-shadow: 0 0 10px var(--blood), 0 0 30px var(--blood-glow);
+        transform: translate(0);
+      }
+
+      93% {
+        text-shadow: -3px 0 #00ff41, 3px 0 #0000ff;
+        transform: translate(2px, -1px);
+      }
+
+      95% {
+        text-shadow: 3px 0 #ff0000, -3px 0 #00ffff;
+        transform: translate(-2px, 1px);
+      }
+
+      97% {
+        text-shadow: 0 0 10px var(--blood);
+        transform: translate(0);
+      }
+    }
+
+    .brand-sub {
+      font-size: 9px;
+      color: rgba(255, 0, 51, 0.6);
+      letter-spacing: 5px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .header-right {
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 0, 51, 0.12);
+      border: 1px solid rgba(255, 0, 51, 0.35);
+      color: var(--blood);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 30px;
+      letter-spacing: 2px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .blink-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--blood);
+      border-radius: 50%;
+      animation: blink 1s infinite;
+      box-shadow: 0 0 8px var(--blood);
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.2;
+      }
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 14px;
+      border-radius: 30px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stat-pill strong {
+      color: var(--blood);
+      font-weight: 700;
+    }
+
+    .archive-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: rgba(255, 0, 51, 0.1);
+      border: 1px solid rgba(255, 0, 51, 0.25);
+      color: var(--blood);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 30px;
+      transition: all 0.2s;
+    }
+
+    .archive-btn:hover {
+      background: rgba(255, 0, 51, 0.2);
+      box-shadow: 0 0 15px rgba(255, 0, 51, 0.3);
+    }
+
+    /* ═══ MAIN CONTENT ═══ */
+    .page-content {
+      position: relative;
+      z-index: 5;
+      max-width: 1200px;
+      /* توسيع العرض للمتخصصين */
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      /* جعل الدردشة والأكواد حصة الأسد */
+      gap: 24px;
+      height: calc(100vh - 66px);
+      /* تعبئة الشاشة بالكامل */
+      overflow: hidden;
+    }
+
+    /* ═══ CHAT SECTION ═══ */
+    .chat-section {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-red);
+      background: rgba(10, 10, 18, 0.9);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 0 1px rgba(255, 0, 51, 0.05), 0 20px 60px rgba(0, 0, 0, 0.6);
+      min-height: 250px;
+      flex: 1;
+      /* تأخذ المساحة المتاحة */
+    }
+
+    .chat-header {
+      padding: 14px 18px;
+      background: rgba(255, 0, 51, 0.04);
+      border-bottom: 1px solid var(--border-red);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-header-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--blood), var(--blood-dark));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      box-shadow: 0 0 12px rgba(255, 0, 51, 0.3);
+    }
+
+    .chat-header-info {
+      flex: 1;
+    }
+
+    .chat-header-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .chat-header-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    #chatbox {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scroll-behavior: smooth;
+    }
+
+    #chatbox::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #chatbox::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #chatbox::-webkit-scrollbar-thumb {
+      background: rgba(255, 0, 51, 0.4);
+      border-radius: 10px;
+    }
+
+    .chat-message {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      padding: 10px 13px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13.5px;
+      line-height: 1.65;
+      animation: msgIn 0.35s ease;
+      word-break: break-all;
+      overflow-wrap: break-word;
+      transition: background 0.2s;
+    }
+
+    .chat-message:hover {
+      background: rgba(255, 0, 51, 0.04);
+    }
+
+    @keyframes msgIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .msg-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .author {
+      font-weight: 700;
+      font-size: 13px;
+      background: linear-gradient(90deg, #ff4444, #ff0033);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .msg-time {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .msg-text {
+      color: #d0d0e8;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .no-chat {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding: 30px;
+    }
+
+    .no-chat .big-icon {
+      font-size: 48px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    .no-chat p {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .status-bar {
+      padding: 10px 16px;
+      background: rgba(255, 0, 51, 0.03);
+      border-top: 1px solid var(--border-red);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .status-dot-green {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blood);
+      animation: blink 2s infinite;
+      display: inline-block;
+      margin-left: 5px;
+      box-shadow: 0 0 8px var(--blood);
+    }
+
+    /* ═══════════════════════════════════════════════════════ */
+    /* ═══ HACKER CODE EXECUTION SECTION ═══ */
+    /* ═══════════════════════════════════════════════════════ */
+
+    .hacker-section {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-red);
+      background: rgba(5, 2, 2, 0.95);
+      box-shadow:
+        0 0 40px rgba(255, 0, 51, 0.08),
+        inset 0 0 80px rgba(255, 0, 51, 0.02);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      flex: 1.2;
+      /* قسم الأكواد يكون أكبر قليلاً لمزيد من الهيبة */
+      min-height: 300px;
+    }
+
+    .hacker-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blood), #ff4444, var(--blood));
+      box-shadow: 0 0 15px var(--blood);
+      animation: hdr-scan 2s linear infinite;
+    }
+
+    /* Hacker Header */
+    .hack-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: rgba(15, 2, 2, 0.95);
+      border-bottom: 1px solid var(--border-red);
+    }
+
+    .hack-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hack-skull {
+      font-size: 30px;
+      filter: drop-shadow(0 0 10px var(--blood));
+      animation: pulse-s 2s ease-in-out infinite;
+    }
+
+
+    .hack-title {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--blood);
+      letter-spacing: 4px;
+      text-shadow: 0 0 8px var(--blood-glow);
+    }
+
+    .hack-subtitle {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: rgba(255, 0, 51, 0.5);
+      letter-spacing: 3px;
+      margin-top: 2px;
+    }
+
+    .hack-header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+    }
+
+    .hack-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--blood);
+    }
+
+    .hack-file-name {
+      color: var(--green);
+      text-shadow: 0 0 6px rgba(0, 255, 65, 0.4);
+      font-size: 12px;
+    }
+
+    /* Terminal */
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(20, 2, 2, 0.9);
+      border-bottom: 1px solid rgba(255, 0, 51, 0.1);
+    }
+
+    .t-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .t-dot.r {
+      background: #ff0033;
+      box-shadow: 0 0 6px #ff0033;
+    }
+
+    .t-dot.y {
+      background: #ff6600;
+    }
+
+    .t-dot.g {
+      background: #333;
+    }
+
+    .t-path {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 0, 51, 0.4);
+      margin-right: auto;
+      direction: ltr;
+    }
+
+    .terminal-body {
+      flex: 1;
+      /* تعبئة الفراغ داخل سيكشن الهكر */
+      overflow-y: auto;
+      padding: 20px;
+      direction: ltr;
+      text-align: left;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      background:
+        linear-gradient(180deg, rgba(255, 0, 51, 0.02) 0%, transparent 30%, transparent 70%, rgba(255, 0, 51, 0.02) 100%);
+    }
+
+    .terminal-body::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .terminal-body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .terminal-body::-webkit-scrollbar-thumb {
+      background: var(--blood-dark);
+      border-radius: 4px;
+    }
+
+    .code-line {
+      display: flex;
+      gap: 16px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      opacity: 0;
+      animation: code-in 0.08s forwards;
+      transition: background 0.2s;
+    }
+
+    .code-line:hover {
+      background: rgba(255, 0, 51, 0.06);
+    }
+
+    .code-line.exec {
+      background: rgba(255, 0, 51, 0.06);
+      border-left: 2px solid var(--blood);
+      box-shadow: inset 6px 0 20px rgba(255, 0, 51, 0.06);
+    }
+
+    @keyframes code-in {
+      from {
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .ln {
+      color: rgba(255, 0, 51, 0.25);
+      min-width: 36px;
+      text-align: right;
+      user-select: none;
+      font-size: 11px;
+    }
+
+    .lc {
+      flex: 1;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Syntax */
+    .kw {
+      color: var(--blood);
+      font-weight: bold;
+    }
+
+    .str {
+      color: #ff6b6b;
+    }
+
+    .cm {
+      color: #3a3a3a;
+      font-style: italic;
+    }
+
+    .fn {
+      color: #ff4081;
+    }
+
+    .num {
+      color: #ff8a65;
+    }
+
+    .op {
+      color: #ff1744;
+    }
+
+    .typ {
+      color: #ff7043;
+    }
+
+    /* Log Section */
+    .log-section {
+      display: flex;
+      gap: 0;
+      border-top: 1px solid var(--border-red);
+    }
+
+    .log-panel {
+      flex: 1;
+      height: 180px;
+      overflow-y: auto;
+      padding: 12px;
+      direction: ltr;
+      text-align: left;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+    }
+
+    .log-panel::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .log-panel::-webkit-scrollbar-thumb {
+      background: var(--blood-dark);
+    }
+
+    .log-panel-title {
+      padding: 8px 14px;
+      background: rgba(255, 0, 51, 0.04);
+      border-bottom: 1px solid rgba(255, 0, 51, 0.1);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--blood);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .log-entry {
+      padding: 4px 8px;
+      border-radius: 3px;
+      border-left: 2px solid transparent;
+      animation: log-in 0.2s ease;
+      margin-bottom: 3px;
+      line-height: 1.5;
+    }
+
+    .log-entry.danger {
+      border-left-color: var(--blood);
+      color: var(--blood);
+    }
+
+    .log-entry.success {
+      border-left-color: var(--green);
+      color: var(--green);
+    }
+
+    .log-entry.warn {
+      border-left-color: #ff8a00;
+      color: #ff8a00;
+    }
+
+    .log-entry.info {
+      border-left-color: #444;
+      color: #555;
+    }
+
+    @keyframes log-in {
+      from {
+        opacity: 0;
+        transform: translateX(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .log-time {
+      color: rgba(255, 255, 255, 0.12);
+      font-size: 9px;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      justify-content: space-around;
+      padding: 10px;
+      border-top: 1px solid var(--border-red);
+      background: rgba(255, 0, 51, 0.02);
+    }
+
+    .sbar-item {
+      text-align: center;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .sbar-label {
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: rgba(255, 0, 51, 0.4);
+      text-transform: uppercase;
+    }
+
+    .sbar-val {
+      font-size: 16px;
+      color: var(--blood);
+      text-shadow: 0 0 8px var(--blood-glow);
+      font-weight: bold;
+    }
+
+    /* Footer */
+    .hack-footer {
+      padding: 10px 20px;
+      border-top: 1px solid var(--border-red);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: rgba(255, 0, 51, 0.3);
+    }
+
+    .progress-bar {
+      width: 100px;
+      height: 3px;
+      background: rgba(255, 0, 51, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--blood);
+      box-shadow: 0 0 6px var(--blood);
+      animation: prog 6s linear infinite;
+    }
+
+    @keyframes prog {
+      0% {
+        width: 0%
+      }
+
+      100% {
+        width: 100%
+      }
+    }
+
+    .exec-label {
+      color: var(--blood);
+      animation: blink 1.5s infinite;
+      letter-spacing: 2px;
+    }
+
+    /* ─── Live Pulse Animation ─── */
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.9);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.5);
+        opacity: 0.5;
+      }
+
+      100% {
+        transform: scale(0.9);
+        opacity: 1;
+      }
+    }
+
+    /* ─── Responsive — Tablet ─── */
+    @media (max-width: 900px) {
+      header {
+        padding: 0 16px;
+        height: 56px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .brand-name {
+        font-size: 18px;
+        letter-spacing: 8px;
+      }
+
+      .page-content {
+        padding: 16px 14px;
+        gap: 18px;
+      }
+
+      .chat-section {
+        height: 45vh;
+      }
+
+      .terminal-body {
+        height: 45vh;
+      }
+
+      .hack-header {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+      }
+
+      .stats-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+    }
+
+    /* ─── Responsive — Mobile ─── */
+    @media (max-width: 600px) {
+      header {
+        padding: 8px 12px;
+        height: auto;
+        min-height: 50px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .brand-skull {
+        font-size: 22px;
+      }
+
+      .brand-name {
+        font-size: 14px;
+        letter-spacing: 5px;
+      }
+
+      .brand-sub {
+        font-size: 7px;
+        letter-spacing: 3px;
+      }
+
+      .live-pill {
+        font-size: 9px;
+        padding: 3px 10px;
+      }
+
+      .header-right {
+        gap: 8px;
+      }
+
+      .stat-pill {
+        font-size: 11px;
+        padding: 4px 10px;
+      }
+
+      .archive-btn {
+        font-size: 11px;
+        padding: 4px 10px;
+      }
+
+      .page-content {
+        padding: 10px 8px;
+        gap: 14px;
+      }
+
+      .chat-section {
+        height: 40vh;
+        border-radius: 12px;
+      }
+
+      .chat-header {
+        padding: 10px 12px;
+      }
+
+      .chat-header-title {
+        font-size: 13px;
+      }
+
+      .chat-header-sub {
+        font-size: 10px;
+      }
+
+      #chatbox {
+        padding: 10px;
+        gap: 6px;
+      }
+
+      .chat-message {
+        padding: 8px 10px;
+        font-size: 12.5px;
+        border-radius: 10px;
+      }
+
+      .status-bar {
+        padding: 8px 12px;
+        font-size: 10px;
+      }
+
+      .hacker-section {
+        border-radius: 12px;
+      }
+
+      .hack-header {
+        padding: 12px 14px;
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+      }
+
+      .hack-skull {
+        font-size: 24px;
+      }
+
+      .hack-title {
+        font-size: 13px;
+        letter-spacing: 2px;
+      }
+
+      .hack-subtitle {
+        font-size: 8px;
+        letter-spacing: 2px;
+      }
+
+      .hack-header-right {
+        font-size: 10px;
+        gap: 10px;
+      }
+
+      .terminal-bar {
+        padding: 6px 12px;
+      }
+
+      .t-path {
+        font-size: 9px;
+      }
+
+      .terminal-body {
+        height: 40vh;
+        font-size: 11px;
+        padding: 12px;
+        line-height: 1.6;
+      }
+
+      .ln {
+        min-width: 28px;
+        font-size: 10px;
+      }
+
+      .stats-bar {
+        padding: 8px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .sbar-label {
+        font-size: 7px;
+      }
+
+      .sbar-val {
+        font-size: 14px;
+      }
+
+      .log-panel-title {
+        padding: 6px 10px;
+        font-size: 9px;
+      }
+
+      .log-panel {
+        height: 130px;
+        padding: 8px;
+        font-size: 9px;
+      }
+
+      .hack-footer {
+        padding: 8px 14px;
+        font-size: 9px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+    }
+
+    /* ─── Responsive — Small Mobile ─── */
+    @media (max-width: 380px) {
+      .brand-name {
+        font-size: 12px;
+        letter-spacing: 3px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .header-right {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .chat-section {
+        height: 35vh;
+      }
+
+      .terminal-body {
+        height: 35vh;
+        font-size: 10px;
+        padding: 8px;
+      }
+
+      .stats-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .sbar-val {
+        font-size: 13px;
+      }
+
+      .log-panel {
+        height: 100px;
+      }
+    }
+
+    /* ─── Landscape phones ─── */
+    @media (max-height: 500px) {
+      .chat-section {
+        height: 50vh;
+      }
+
+      .terminal-body {
+        height: 50vh;
+      }
+
+      .log-panel {
+        height: 100px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="scanlines"></div>
+
+  <!-- ═══ HEADER ═══ -->
+  <header>
+    <div class="brand">
+      <span class="brand-skull">💀</span>
+      <div>
+        <div class="brand-name">V R T I C S</div>
+        <div class="brand-sub">☠ RED HAT OPERATIONS ☠</div>
+      </div>
+    </div>
+
+    <div class="live-pill">
+      <div class="blink-dot"></div>
+      ACTIVE
+    </div>
+
+    <div class="header-right">
+      <div class="stat-pill">💬 <strong id="total-count">0</strong> تعليق</div>
+      <a class="archive-btn" href="archive.html">📦 الأرشيف</a>
+    </div>
+  </header>
+
+  <!-- ═══ PAGE CONTENT ═══ -->
+  <div class="page-content">
+
+    <!-- ═══ CHAT / COMMENTS ═══ -->
+    <div class="chat-section">
+      <div class="chat-header">
+        <div class="chat-header-icon">💬</div>
+        <div class="chat-header-info">
+          <div class="chat-header-title">تعليقات البث المباشر</div>
+          <div class="chat-header-sub">تحديث تلقائي · تُحفظ في Supabase</div>
+        </div>
+      </div>
+
+      <div id="chatbox">
+        <div class="no-chat">
+          <span class="big-icon">⏳</span>
+          <p>جاري تحميل<br>التعليقات...</p>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="status-text">جاري الاتصال...</span>
+        <span><span class="status-dot-green"></span> محفوظ في Supabase</span>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!-- ═══ HACKER CODE EXECUTION ═══ -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <div class="hacker-section">
+      <!-- HEADER -->
+      <div class="hack-header">
+        <div class="hack-header-left">
+          <span class="hack-skull">☠</span>
+          <div class="hack-title-wrap">
+            <div class="hack-title">V R T I C S — TERMINAL</div>
+            <div class="hack-subtitle">SYSTEM DASHBOARD (SIMULATION ONLY)</div>
+          </div>
+        </div>
+        <div class="hack-header-right">
+          <div class="hack-status">
+            <span class="t-dot r"></span>
+            SYNC: <span id="sync-status">INITIALIZING</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TERMINAL BAR -->
+      <div class="terminal-bar">
+        <div class="t-dot r"></div>
+        <div class="t-dot y"></div>
+        <div class="t-dot g"></div>
+        <div class="t-path">root@vrtics:~# tail -f /var/log/syslog</div>
+        <div class="hack-file-name">LIVE_FEED.SH</div>
+      </div>
+
+      <!-- TERMINAL BODY -->
+      <div id="hacker-terminal" class="terminal-body">
+        <!-- Lines will be injected here -->
+      </div>
+
+      <!-- STATS BAR -->
+      <div class="stats-bar">
+        <div class="sbar-item">
+          <div class="sbar-label">Uptime</div>
+          <div class="sbar-val" id="stat-uptime">00:00:00</div>
+        </div>
+        <div class="sbar-item">
+          <div class="sbar-label">Packets</div>
+          <div class="sbar-val" id="stat-packets">0</div>
+        </div>
+        <div class="sbar-item">
+          <div class="sbar-label">Sync Latency</div>
+          <div class="sbar-val">2.0s</div>
+        </div>
+      </div>
+
+      <div class="hack-footer">
+        <div class="hack-footer-left">VRTICS KERNEL 8.8.8-x86_64</div>
+        <div class="hack-footer-right" id="last-sync-time">WAITING...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scanlines"></div>
+
+  <script>
+    const SUPABASE_URL = "https://amuopyagznrsyojqxaqp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_VEEiRh3zLWxhzIwgJBcvLw_f0hABb0u";
+
+    // تهيئة عميل Supabase
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const DELETED_PREFIX = "🗑️ [محذوف] ";
+    let displayedIds = new Set();
+    let startTime = Date.now();
+
+    function formatIraqTime(isoString) {
+      if (!isoString) return "--:--";
+      return new Date(isoString).toLocaleTimeString("ar-IQ", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: true, timeZone: "Asia/Baghdad"
+      });
+    }
+
+    function escapeHtml(t) {
+      return String(t)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function createMessageHTML(msg) {
+      return `
+        <div class="chat-message" id="msg-${msg.youtube_id || msg.id}">
+          <div class="msg-top">
+            <span class="author">${escapeHtml(msg.author || "Unknown")}</span>
+            <span class="msg-time">${formatIraqTime(msg.created_at)}</span>
+          </div>
+          <div class="msg-text">${escapeHtml(msg.message || "")}</div>
+        </div>`;
+    }
+
+    async function initialHydration() {
+      const chatbox = document.getElementById("chatbox");
+      const statusText = document.getElementById("status-text");
+      const totalCount = document.getElementById("total-count");
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('comments')
+          .select('id, youtube_id, author, message, created_at')
+          .order('id', { ascending: false })
+          .limit(100);
+
+        if (error) throw error;
+
+        const messages = (data || []).reverse();
+        const visible = messages.filter(m => m.message && !m.message.startsWith(DELETED_PREFIX));
+
+        if (visible.length > 0) {
+          chatbox.innerHTML = visible.map(msg => {
+            displayedIds.add(msg.youtube_id || msg.id);
+            return createMessageHTML(msg);
+          }).join("");
+          chatbox.scrollTop = chatbox.scrollHeight;
+        } else {
+          chatbox.innerHTML = `<div class="no-chat"><div class="big-icon">📡</div><p>في انتظار التعليقات...</p></div>`;
+        }
+
+        if (totalCount) {
+          const { count } = await supabaseClient.from('comments').select('*', { count: 'exact', head: true });
+          totalCount.textContent = (count || 0).toLocaleString();
+        }
+
+        if (statusText) statusText.innerHTML = `<span class="pulse-dot"></span> Fortress Realtime: Active`;
+
+      } catch (err) {
+        console.error("Hydration error:", err);
+      }
+    }
+
+    function setupRealtime() {
+      supabaseClient
+        .channel('fortress-live')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'comments' },
+          (payload) => {
+            const msg = payload.new;
+            const chatbox = document.getElementById("chatbox");
+
+            if (msg.message.startsWith(DELETED_PREFIX) || displayedIds.has(msg.youtube_id || msg.id)) return;
+
+            displayedIds.add(msg.youtube_id || msg.id);
+            const isAtBottom = chatbox.scrollHeight - chatbox.scrollTop - chatbox.clientHeight < 100;
+
+            if (chatbox.querySelector(".no-chat")) chatbox.innerHTML = "";
+            chatbox.insertAdjacentHTML("beforeend", createMessageHTML(msg));
+
+            if (isAtBottom) chatbox.scrollTop = chatbox.scrollHeight;
+
+            const tc = document.getElementById("total-count");
+            if (tc) tc.textContent = (parseInt(tc.textContent.replace(/,/g, '')) + 1).toLocaleString();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'comments' },
+          (payload) => {
+            const msg = payload.new;
+            if (msg.message.startsWith(DELETED_PREFIX)) {
+              const el = document.getElementById(`msg-${msg.youtube_id || msg.id}`);
+              if (el) {
+                el.style.opacity = "0.3";
+                el.style.filter = "grayscale(1)";
+                setTimeout(() => el.remove(), 1000);
+              }
+            }
+          }
+        )
+        .subscribe((status) => {
+          const syncStatus = document.getElementById("sync-status");
+          if (status === 'SUBSCRIBED') {
+            if (syncStatus) syncStatus.textContent = "CONNECTED (REALTIME)";
+            document.getElementById("status-text").innerHTML = `<span class="pulse-dot"></span> High Precision Ready`;
+          } else {
+            if (syncStatus) syncStatus.textContent = "RECONNECTING...";
+          }
+        });
+    }
+
+    setInterval(() => {
+      const diff = Math.floor((Date.now() - startTime) / 1000);
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      const upEl = document.getElementById("stat-uptime");
+      if (upEl) upEl.textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    const hTerminal = document.getElementById('hacker-terminal');
+    const simLines = [
+      "VRTICS FORTRESS v2.1 — ACTIVE",
+      "WebSocket Connection: Verified",
+      "Encrypted Sync: Active",
+      "Listening for INSERT/UPDATE events...",
+      "Sub-Second Latency: 150ms",
+      "Deletion Mirroring: Online",
+      "Memory Shield: Active"
+    ];
+    let simIdx = 0;
+    function runSim() {
+      if (!hTerminal) return;
+      const div = document.createElement('div');
+      div.className = 'code-line exec';
+      div.innerHTML = `<span class="ln">${simIdx + 1}</span><span class="lc">${simLines[simIdx % simLines.length]}</span>`;
+      hTerminal.appendChild(div);
+      hTerminal.scrollTop = hTerminal.scrollHeight;
+      if (hTerminal.children.length > 20) hTerminal.removeChild(hTerminal.firstChild);
+      simIdx++;
+      setTimeout(runSim, 2000 + Math.random() * 2000);
+    }
+    runSim();
+
+    initialHydration();
+    setupRealtime();
+    // High-Frequency Hydration (3s) to ensure "Direct Sync" feel
+    // This acts as a robust fallback if Realtime events are delayed
+    setInterval(initialHydration, 3000);
+
+  </script>
+</body>
+
+</html>
